@@ -77,5 +77,9 @@ management:
       endpoint: http://localhost:9411/api/v2/spans
 
 logging:
+  file:
+    name: ./logs/chat-service.log
+
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [correlationId=%X{correlationId:-none}] [traceId=%X{traceId:-none}] [spanId=%X{spanId:-none}] [%thread] %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [correlationId=%X{correlationId:-none}] [traceId=%X{traceId:-none}] [spanId=%X{spanId:-none}] [%thread] %logger{36} - %msg%n"
