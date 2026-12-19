@@ -6,6 +6,7 @@ import com.example.zikzak.messageservice.error.MessageNotFoundException;
 import com.example.zikzak.messageservice.event.MessageEventPublisher;
 import com.example.zikzak.messageservice.event.MessageEventType;
 import com.example.zikzak.messageservice.message.dto.EditMessageRequest;
+import com.example.zikzak.messageservice.message.dto.MessageCursorPage;
 import com.example.zikzak.messageservice.message.dto.MessageResponse;
 import com.example.zikzak.messageservice.message.dto.SendMessageRequest;
 import org.springframework.data.domain.Page;
@@ -92,6 +93,30 @@ public class MessageService {
 
         return repository.findByChatId(chatId, pageRequest)
                 .map(this::toResponse);
+    }
+
+    @Transactional(readOnly = true)
+    public MessageCursorPage historyBefore(
+            Long chatId, String authorizationHeader, Long beforeId, int size
+    ) {
+        chatMembershipClient.verifyMembership(chatId, authorizationHeader);
+        if (size < 1 || size > 100) {
+            throw new IllegalArgumentException("Size must be between 1 and 100");
+        }
+
+        // Fetch one extra row to decide whether another page exists.
+        java.util.List<Message> rows;
+        if (beforeId == null) {
+            rows = repository.newest(chatId, size + 1);
+        } else {
+            Message cursor = findMessage(chatId, beforeId);
+            rows = repository.olderThan(chatId, cursor.getCreatedAt(), beforeId, size + 1);
+        }
+
+        boolean hasMore = rows.size() > size;
+        var content = rows.stream().limit(size).map(this::toResponse).toList();
+        return new MessageCursorPage(content, hasMore,
+                hasMore ? content.getLast().id() : null);
     }
 
     @Transactional

@@ -172,6 +172,68 @@ class MessageControllerIntegrationTest
                 );
     }
 
+    @Autowired
+    private org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    private static final String CURSOR = "/api/v1/chats/20/messages/cursor";
+
+    @Test
+    void cursorContinuesAcrossTiesAndNewInserts() throws Exception {
+        var first = repository.saveAndFlush(new Message(20L, 101L, "first"));
+        var second = repository.saveAndFlush(new Message(20L, 101L, "second"));
+        var third = repository.saveAndFlush(new Message(20L, 101L, "third"));
+        repository.saveAndFlush(new Message(30L, 101L, "other chat"));
+        jdbc.update("UPDATE messages SET created_at = TIMESTAMPTZ '2020-01-01 00:00:00+00' WHERE chat_id = 20");
+        String auth = bearerToken(101L);
+        mockMvc.perform(get(CURSOR).header(HttpHeaders.AUTHORIZATION, auth).param("size", "2"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(2)))
+                .andExpect(jsonPath("$.content[0].id").value(third.getId().intValue()))
+                .andExpect(jsonPath("$.content[1].id").value(second.getId().intValue()))
+                .andExpect(jsonPath("$.hasMore").value(true))
+                .andExpect(jsonPath("$.nextBeforeId").value(second.getId().intValue()));
+
+        repository.saveAndFlush(new Message(20L, 101L, "new arrival"));
+        mockMvc.perform(get(CURSOR).header(HttpHeaders.AUTHORIZATION, auth)
+                        .param("size", "2").param("beforeId", second.getId().toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(1)))
+                .andExpect(jsonPath("$.content[0].id").value(first.getId().intValue()))
+                .andExpect(jsonPath("$.hasMore").value(false))
+                .andExpect(jsonPath("$.nextBeforeId").doesNotExist());
+    }
+
+    @Test
+    void cursorRejectsIdFromAnotherChat() throws Exception {
+        var other = repository.saveAndFlush(new Message(30L, 101L, "other"));
+        mockMvc.perform(get(CURSOR).header(HttpHeaders.AUTHORIZATION, bearerToken(101L))
+                        .param("beforeId", other.getId().toString()))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void cursorReturnsEmptyHistory() throws Exception {
+        mockMvc.perform(get(CURSOR).header(HttpHeaders.AUTHORIZATION, bearerToken(101L)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content", hasSize(0)))
+                .andExpect(jsonPath("$.hasMore").value(false))
+                .andExpect(jsonPath("$.nextBeforeId").doesNotExist());
+    }
+
+    @Test
+    void cursorRequiresLogin() throws Exception {
+        mockMvc.perform(get(CURSOR)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void cursorRequiresMembership() throws Exception {
+        String auth = bearerToken(101L);
+        doThrow(new AccessDeniedException("Denied")).when(chatMembershipClient)
+                .verifyMembership(20L, auth);
+        mockMvc.perform(get(CURSOR).header(HttpHeaders.AUTHORIZATION, auth))
+                .andExpect(status().isForbidden());
+    }
+
     private String bearerToken(Long accountId) {
         return "Bearer "
                 + TestJwtFactory.createToken(accountId);

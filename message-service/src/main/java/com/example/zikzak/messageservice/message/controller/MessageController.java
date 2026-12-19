@@ -2,6 +2,7 @@ package com.example.zikzak.messageservice.message.controller;
 
 import com.example.zikzak.messageservice.message.MessageService;
 import com.example.zikzak.messageservice.message.dto.EditMessageRequest;
+import com.example.zikzak.messageservice.message.dto.MessageCursorPage;
 import com.example.zikzak.messageservice.message.dto.MessageResponse;
 import com.example.zikzak.messageservice.message.dto.SendMessageRequest;
 import jakarta.validation.Valid;
@@ -76,6 +77,16 @@ public class MessageController {
                 page,
                 size
         );
+    }
+
+    @GetMapping("/cursor")
+    public MessageCursorPage cursor(
+            @PathVariable("chatId") @Positive Long chatId,
+            @RequestHeader(HttpHeaders.AUTHORIZATION) String authorizationHeader,
+            @RequestParam(name = "beforeId", required = false) @Positive Long beforeId,
+            @RequestParam(name = "size", defaultValue = "50") @Min(1) @Max(100) int size
+    ) {
+        return service.historyBefore(chatId, authorizationHeader, beforeId, size);
     }
 
     @PutMapping("/{messageId}")

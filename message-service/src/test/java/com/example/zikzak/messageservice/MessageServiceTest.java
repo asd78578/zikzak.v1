@@ -94,6 +94,25 @@ class MessageServiceTest {
     }
 
     @Test
+    void cursorChecksMembershipBeforeReadingAnything() {
+        doThrow(new AccessDeniedException("Denied")).when(chatMembershipClient)
+                .verifyMembership(20L, TOKEN);
+        assertThatThrownBy(() -> service.historyBefore(20L, TOKEN, 12L, 10))
+                .isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(repository);
+    }
+
+    @Test
+    void cursorStopsOnExactlyFullLastPage() {
+        when(repository.newest(20L, 2)).thenReturn(List.of(new Message(20L, 101L, "Last")));
+        var page = service.historyBefore(20L, TOKEN, null, 1);
+        assertThat(page.content()).hasSize(1);
+        assertThat(page.hasMore()).isFalse();
+        assertThat(page.nextBeforeId()).isNull();
+        verify(chatMembershipClient).verifyMembership(20L, TOKEN);
+    }
+
+    @Test
     void shouldReturnChatHistory() {
         when(repository.findByChatId(anyLong(), any()))
                 .thenReturn(
