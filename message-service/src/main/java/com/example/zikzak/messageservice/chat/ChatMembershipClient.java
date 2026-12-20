@@ -6,10 +6,15 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 @Component
 public class ChatMembershipClient {
 
     private final RestClient restClient;
+    private static final Logger log =
+            LoggerFactory.getLogger(ChatMembershipClient.class);
 
     public ChatMembershipClient(
             RestClient.Builder builder,
@@ -37,6 +42,15 @@ public class ChatMembershipClient {
                 .body(ChatMembershipResponse.class);
 
         if (response == null || !response.member()) {
+
+            log.warn(
+                    "Chat access denied: chatId={}, reason={}",
+                    chatId,
+                    response == null
+                            ? "EMPTY_RESPONSE"
+                            : "NOT_CHAT_MEMBER"
+            );
+
             throw new AccessDeniedException(
                     "Current account is not a member of chat " + chatId
             );
