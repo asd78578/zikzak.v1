@@ -1,0 +1,113 @@
+services:
+  auth-service:
+    image: zikzak-auth:day45
+    build:
+      context: ./auth-service/target
+      dockerfile: ../../Dockerfile.runtime
+    ports:
+      - "127.0.0.1:8081:8081"
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in local .env}"
+      SERVER_PORT: "8081"
+      AUTH_DB_USER: "${AUTH_DB_USER:-postgres}"
+      AUTH_DB_PASSWORD: "${AUTH_DB_PASSWORD:-postgres}"
+      AUTH_DB_HOST: postgres
+      AUTH_DB_PORT: "5432"
+      AUTH_DB_NAME: "${AUTH_DB_NAME:-auth_db}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # TCP startup probe only. Check actual readiness via authenticated REST.
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+
+  user-service:
+    image: zikzak-user:day45
+    build:
+      context: ./user-service/target
+      dockerfile: ../../Dockerfile.runtime
+    ports:
+      - "127.0.0.1:8082:8082"
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in local .env}"
+      SERVER_PORT: "8082"
+      USER_DB_USER: "${USER_DB_USER:-postgres}"
+      USER_DB_PASSWORD: "${USER_DB_PASSWORD:-postgres}"
+      USER_DB_URL: "jdbc:postgresql://user-postgres:5432/${USER_DB_NAME:-zikzak_users}"
+    depends_on:
+      user-postgres:
+        condition: service_healthy
+    # TCP startup probe only. Check actual readiness via authenticated REST.
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8082"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+
+  chat-service:
+    image: zikzak-chat:day45
+    build:
+      context: ./chat-service/target
+      dockerfile: ../../Dockerfile.runtime
+    ports:
+      - "127.0.0.1:8083:8083"
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in local .env}"
+      SERVER_PORT: "8083"
+      CHAT_DB_USER: "${CHAT_DB_USER:-postgres}"
+      CHAT_DB_PASSWORD: "${CHAT_DB_PASSWORD:-postgres}"
+      CHAT_DB_HOST: chat-postgres
+      CHAT_DB_PORT: "5432"
+      CHAT_DB_NAME: "${CHAT_DB_NAME:-zikzak_chats}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+    depends_on:
+      chat-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    # TCP startup probe only. Check actual readiness via authenticated REST.
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8083"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
+
+  message-service:
+    image: zikzak-message:day45
+    build:
+      context: ./message-service/target
+      dockerfile: ../../Dockerfile.runtime
+    ports:
+      - "127.0.0.1:8084:8084"
+    environment:
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in local .env}"
+      SERVER_PORT: "8084"
+      MESSAGE_DB_USER: "${MESSAGE_DB_USER:-postgres}"
+      MESSAGE_DB_PASSWORD: "${MESSAGE_DB_PASSWORD:-postgres}"
+      MESSAGE_DB_HOST: message-postgres
+      MESSAGE_DB_PORT: "5432"
+      MESSAGE_DB_NAME: "${MESSAGE_DB_NAME:-zikzak_messages}"
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MANAGEMENT_ZIPKIN_TRACING_ENDPOINT: http://zipkin:9411/api/v2/spans
+      CHAT_SERVICE_URL: http://chat-service:8083
+    depends_on:
+      message-postgres:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      chat-service:
+        condition: service_healthy
+    # TCP startup probe only. Check actual readiness via authenticated REST.
+    healthcheck:
+      test: ["CMD", "/bin/bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8084"]
+      interval: 10s
+      timeout: 4s
+      retries: 12
+      start_period: 45s
