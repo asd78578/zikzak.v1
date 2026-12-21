@@ -1,0 +1,14 @@
+FROM eclipse-temurin:21-jre
+
+WORKDIR /app
+
+RUN groupadd --system spring && \
+    useradd --system --gid spring spring && \
+    mkdir -p /app/logs && \
+    chown -R spring:spring /app
+
+COPY --chown=spring:spring *.jar /app/application.jar
+
+USER spring:spring
+
+ENTRYPOINT ["java", "-jar", "/app/application.jar"]
