@@ -179,11 +179,14 @@ class MessageEventConsumerIntegrationTest
                     DLT_TOPIC
             );
 
-            kafkaTemplate.send(
+            var sendResult = kafkaTemplate.send(
                     TOPIC,
                     "88",
                     event
             ).get(10, TimeUnit.SECONDS);
+
+            int originalPartition =
+                    sendResult.getRecordMetadata().partition();
 
             verify(
                     eventHandler,
@@ -200,6 +203,41 @@ class MessageEventConsumerIntegrationTest
 
             assertThat(dltRecord)
                     .isNotNull();
+
+            assertThat(dltRecord.key())
+                    .isEqualTo("88");
+
+            assertThat(dltRecord.value().eventId())
+                    .isEqualTo(event.eventId());
+
+            assertThat(dltRecord.partition())
+                    .isEqualTo(originalPartition);
+
+            System.out.println("===== DAY 46 DLT RESULT =====");
+
+            System.out.println(
+                    "Original Event ID: " + event.eventId()
+            );
+
+            System.out.println(
+                    "DLT Event ID: " + dltRecord.value().eventId()
+            );
+
+            System.out.println(
+                    "Original Partition: " + originalPartition
+            );
+
+            System.out.println(
+                    "DLT Partition: " + dltRecord.partition()
+            );
+
+            System.out.println(
+                    "DLT Key: " + dltRecord.key()
+            );
+
+            System.out.println(
+                    "DLT Topic: " + dltRecord.topic()
+            );
 
             assertThat(dltRecord.value().messageId())
                     .isEqualTo(502L);
@@ -243,4 +281,81 @@ class MessageEventConsumerIntegrationTest
             consumer.close();
         }
     }
+
+    @Test
+    void shouldRecoverAfterTemporaryFailure() throws Exception {
+
+        UUID eventId = UUID.randomUUID();
+
+        MessageEvent event = new MessageEvent(
+                eventId,
+                MessageEventType.MESSAGE_SENT,
+                503L,
+                99L,
+                902L,
+                "Temporary failure recovery",
+                "SENT",
+                java.time.OffsetDateTime.now()
+        );
+
+        java.util.List<Long> attempts =
+                new java.util.concurrent.CopyOnWriteArrayList<>();
+
+        org.mockito.Mockito.doAnswer(invocation -> {
+
+            attempts.add(System.nanoTime());
+
+            if (attempts.size() == 1) {
+                throw new IllegalStateException(
+                        "Simulated temporary failure"
+                );
+            }
+
+            return MessageEventHandlingResult.PROCESSED;
+
+        }).when(eventHandler).handle(
+                org.mockito.ArgumentMatchers.argThat(
+                        received -> received != null
+                                && eventId.equals(received.eventId())
+                )
+        );
+
+        kafkaTemplate.send(TOPIC, "99", event)
+                .get(10, TimeUnit.SECONDS);
+
+        verify(eventHandler, timeout(15_000).times(2))
+                .handle(org.mockito.ArgumentMatchers.argThat(
+                        received -> received != null
+                                && eventId.equals(received.eventId())
+                ));
+
+        verify(dltConsumer, org.mockito.Mockito.after(3000).never())
+                .consume(
+                        org.mockito.ArgumentMatchers.argThat(
+                                received -> received != null
+                                        && eventId.equals(received.eventId())
+                        ),
+                        anyString(),
+                        anyInt(),
+                        anyLong(),
+                        nullable(String.class),
+                        nullable(String.class),
+                        nullable(byte[].class)
+                );
+
+        assertThat(attempts).hasSize(2);
+
+        long backoffMs = TimeUnit.NANOSECONDS.toMillis(
+                attempts.get(1) - attempts.get(0)
+        );
+
+        System.out.println("===== DAY 46 RETRY RESULT =====");
+        System.out.println("Event ID: " + eventId);
+        System.out.println("Attempts: " + attempts.size());
+        System.out.println("Backoff ms: " + backoffMs);
+        System.out.println("DLT consumer calls: 0");
+
+        assertThat(backoffMs).isGreaterThanOrEqualTo(900L);
+    }
+
 }
