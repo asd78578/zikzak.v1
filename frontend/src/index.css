@@ -1,0 +1,17 @@
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  font: 17px/1.35 "Segoe UI", Arial, sans-serif;
+  color: #172516;
+  --forest: #0c4629;
+  --line: #9caa85;
+  --cream: #fff4da;
+  background: #e8ebd3;
+}
+button, input { font: inherit; color: inherit; border: 0; background: none; min-width: 0 }
+button { cursor: pointer; transition: background .16s }
+button:focus-visible, input:focus-visible { outline: 2px solid #bb632d; outline-offset: -2px }
+button:hover { background: #103f2610 }
+button:disabled { cursor: default }
+svg { width: 25px; height: 25px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+time { white-space: nowrap; font-size: .82em }
