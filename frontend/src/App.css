@@ -1,0 +1,87 @@
+.app {
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(ellipse at 75% 45%, #f5f2d9, transparent 70%);
+}
+/* Берём только нужные участки макета. Тексты и элементы управления отрисовывает React. */
+.banner, .avatar, .photo { background-image: url('./assets/zikzak-sage.png'); background-repeat: no-repeat }
+.banner { aspect-ratio: 1672/150; background-size: 100% auto; flex: none }
+.layout { display: grid; grid-template-columns: clamp(310px,32%,540px) 1fr; flex: 1; min-height: 0 }
+aside, section { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 14px 18px }
+aside { border-right: 1px solid var(--line); background: #ffffff19 }
+.search, form, .top, .top button, form button { display: flex; align-items: center; gap: 12px }
+.search, form, .top button, .emojis {
+  border: 1px solid var(--line);
+  background: #fff9e584;
+  border-radius: 18px;
+  color: var(--forest);
+  box-shadow: 0 2px 3px #34451218;
+}
+.search { padding: 10px 15px; margin: 4px 5px 16px }
+input { flex: 1; padding: 3px; font-size: 1.1em }
+input::placeholder { color: #434832 }
+nav, .history { overflow-y: auto; flex: 1; min-height: 0 }
+.contact {
+  display: grid; width: 100%; padding: 15px 12px; text-align: left;
+  grid-template-columns: auto 1fr auto; align-items: center;
+  column-gap: 13px; border-bottom: 1px solid #63754950;
+}
+.avatar {
+  width: clamp(56px,5.8vw,95px); aspect-ratio: 1; border-radius: 50%;
+  grid-row: span 2; flex: none; box-shadow: 0 0 0 1.5px #fff9df;
+  background-size: 1607.69% auto; background-position-x: 2.17%;
+}
+.amina { background-position-y: 32.87% }
+.friends { background-position-y: 48.98% }
+.timur { background-position-y: 64.5% }
+.family { background-position-y: 80.65% }
+.contact[aria-pressed=true], .mine.bubble, form .send { background: var(--forest); color: #fffbe6 }
+.contact[aria-pressed=true] { border-radius: 16px }
+strong { font-size: 1.25em; font-weight: 700 }
+.excerpt { grid-column: 2/4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+small { color: #516045; font-size: 13px; padding: 12px 5px 0 }
+.top { border-bottom: 1px solid var(--line); padding-bottom: 10px }
+.top button, form button { justify-content: center; width: 48px; height: 44px; border-radius: 14px }
+.top button:hover, form .send:hover:not(:disabled) { background: #226442; color: white }
+.top .back { display: none }
+.identity { flex: 1; display: grid }
+.identity strong { font-size: 1.45em }
+i { display: inline-block; background: #25852b; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px }
+.notice { margin: 6px; font-size: 14px }
+.history { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; padding: 18px 10px }
+.history > div { flex: none; max-width: 83%; overflow-wrap: anywhere }
+.bubble, .photo {
+  padding: 12px 18px; border-radius: 18px 18px 18px 4px;
+  box-shadow: 0 2px 5px #1f260e26; background-color: var(--cream);
+}
+.bubble { font-size: clamp(17px,1.35vw,23px); white-space: pre-wrap }
+.bubble time { margin: 5px 0 0 24px; float: right; opacity: .8; font-size: 13px }
+.mine { align-self: flex-end; border-radius: 18px 18px 4px 18px }
+.photoRow { display: flex; align-items: flex-end; gap: 10px }
+.photo {
+  width: min(30vw,45dvh); aspect-ratio: 492/316; padding: 0;
+  border: 6px solid var(--cream); border-radius: 15px;
+  background-size: 339.84% auto; background-position: 49.66% 65.44%;
+}
+form { position: relative; margin-top: 6px; padding: 6px 7px 6px 18px; gap: 4px }
+form .send { width: 68px }
+.emojis { position: absolute; bottom: calc(100% + 6px); right: 0; display: flex; background: var(--cream) }
+.emojis button { width: min(44px,13vw); font-size: 21px }
+@media (max-width: 740px) {
+  .banner { height: 72px; background-size: auto 452px }
+  .layout { display: flex }
+  aside, section { width: 100%; padding: 10px }
+  .opened aside, .app:not(.opened) section { display: none }
+  .top .back { display: flex; width: 36px }
+  .top { gap: 8px }
+  .top .avatar { width: 44px }
+  .identity { font-size: 14px }
+  .photo { width: 54vw }
+  .history { padding: 14px 3px }
+  .history > div { max-width: 94% }
+  .bubble { padding: 10px 13px }
+  form .send { width: 45px }
+  .contact[aria-pressed=true] { background: transparent; color: inherit; border-radius: 0 }
+}
+@media (max-height: 510px) { .opened .banner { display: none } }
